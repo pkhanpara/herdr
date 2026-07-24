@@ -3,15 +3,9 @@
 # managed by herdr; reinstalling or updating the integration overwrites this file.
 # add custom hooks beside this file instead of editing it.
 # HERDR_INTEGRATION_ID=qwen-code
-# HERDR_INTEGRATION_VERSION=1
-
-set -eu
+# HERDR_INTEGRATION_VERSION=2
 
 action="${1:-}"
-hook_input_file="$(mktemp "${TMPDIR:-/tmp}/herdr-qwen-code-hook.XXXXXX")" || exit 0
-trap 'rm -f "$hook_input_file"' EXIT HUP INT TERM
-cat >"$hook_input_file" 2>/dev/null || true
-
 case "$action" in
   session|working|blocked|idle) ;;
   *) exit 0 ;;
@@ -22,105 +16,54 @@ esac
 [ -n "${HERDR_PANE_ID:-}" ] || exit 0
 command -v python3 >/dev/null 2>&1 || exit 0
 
-HERDR_ACTION="$action" HERDR_HOOK_INPUT_FILE="$hook_input_file" python3 - <<'PY'
+python3 -c '
 import json
 import os
-import random
 import socket
+import sys
 import time
 
-source = "herdr:qwen-code"
-action = os.environ.get("HERDR_ACTION", "")
-pane_id = os.environ.get("HERDR_PANE_ID")
-socket_path = os.environ.get("HERDR_SOCKET_PATH")
-hook_input_file = os.environ.get("HERDR_HOOK_INPUT_FILE")
-
-if not pane_id or not socket_path:
-    raise SystemExit(0)
-
-hook_input = {}
-if hook_input_file:
-    try:
-        with open(hook_input_file, encoding="utf-8") as handle:
-            content = handle.read()
-        if content.strip():
-            hook_input = json.loads(content)
-    except Exception:
-        hook_input = {}
-
-hook_event_name = str(hook_input.get("hook_event_name") or "")
-is_subagent = bool(hook_input.get("agent_id"))
-if is_subagent:
-    raise SystemExit(0)
-
-# Map Qwen Code events to Herdr states
-state_map = {
-    "SessionStart": "idle",
-    "Stop": "idle",
-    "UserPromptSubmit": "working",
-    "PreToolUse": "working",
-    "PostToolUse": "working",
-    "PostToolUseFailure": "working",
-    "SubagentStart": "working",
-    "PermissionRequest": "blocked",
-}
-
-state = state_map.get(hook_event_name)
-if not state:
-    raise SystemExit(0)
-
-# For SessionStart, report session identity
-if hook_event_name == "SessionStart":
-    session_id = hook_input.get("session_id")
-    session_start_source = hook_input.get("source")
-    if not isinstance(session_start_source, str) or not session_start_source:
-        session_start_source = None
-
-    if isinstance(session_id, str) and session_id:
-        report_seq = time.time_ns()
-        request_id = f"{source}:{int(time.time() * 1000)}:{random.randrange(1_000_000):06d}"
-        params = {
-            "pane_id": pane_id,
-            "source": source,
-            "agent": "qwen-code",
-            "seq": report_seq,
-            "agent_session_id": session_id,
-        }
-        if session_start_source:
-            params["session_start_source"] = session_start_source
-        request = {
-            "id": request_id,
-            "method": "pane.report_agent_session",
-            "params": params,
-        }
-    else:
-        raise SystemExit(0)
-else:
-    report_seq = time.time_ns()
-    request_id = f"{source}:{int(time.time() * 1000)}:{random.randrange(1_000_000):06d}"
-    params = {
-        "pane_id": pane_id,
-        "source": source,
-        "agent": "qwen-code",
-        "state": state,
-        "seq": report_seq,
-    }
-    request = {
-        "id": request_id,
-        "method": "pane.report_agent",
-        "params": params,
-    }
-
+action = sys.argv[1]
 try:
-    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    client.settimeout(0.5)
-    client.connect(socket_path)
-    client.sendall((json.dumps(request) + "\n").encode())
-    try:
+    payload = json.load(sys.stdin)
+except Exception:
+    payload = {}
+
+# Skip subagent events
+if payload.get("agent_id"):
+    raise SystemExit(0)
+
+session_id = payload.get("session_id")
+if not isinstance(session_id, str) or not session_id:
+    session_id = None
+
+seq = time.time_ns()
+params = {
+    "pane_id": os.environ["HERDR_PANE_ID"],
+    "source": "herdr:qwen-code",
+    "agent": "qwen-code",
+    "seq": seq,
+}
+if action == "session":
+    if session_id is None:
+        raise SystemExit(0)
+    method = "pane.report_agent_session"
+    session_start_source = payload.get("source")
+    if isinstance(session_start_source, str) and session_start_source:
+        params["session_start_source"] = session_start_source
+else:
+    method = "pane.report_agent"
+    params["state"] = action
+if session_id is not None:
+    params["agent_session_id"] = session_id
+
+request = json.dumps({"id": f"herdr:qwen-code:{seq}", "method": method, "params": params})
+try:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(0.5)
+        client.connect(os.environ["HERDR_SOCKET_PATH"])
+        client.sendall((request + "\n").encode())
         client.recv(4096)
-    except Exception:
-        pass
-    client.close()
 except Exception:
     pass
-PY
+' "$action" 2>/dev/null || true
