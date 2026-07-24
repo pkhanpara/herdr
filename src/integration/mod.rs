@@ -225,8 +225,8 @@ const QWEN_CODE_HOOK_ASSET: &str = if cfg!(windows) {
     include_str!("assets/qwen-code/herdr-agent-state.sh")
 };
 const QWEN_CODE_INTEGRATION_VERSION: u32 = 1;
-const QWEN_CODE_HOOK_EVENTS: [(&str, &str); 9] = [
-    ("SessionStart", "idle"),
+const QWEN_CODE_HOOK_EVENTS: [(&str, &str); 8] = [
+    ("SessionStart", "session"),
     ("UserPromptSubmit", "working"),
     ("PreToolUse", "working"),
     ("PostToolUse", "working"),
@@ -234,7 +234,6 @@ const QWEN_CODE_HOOK_EVENTS: [(&str, &str); 9] = [
     ("PermissionRequest", "blocked"),
     ("SubagentStart", "working"),
     ("Stop", "idle"),
-    ("SessionEnd", "release"),
 ];
 const INTEGRATION_VERSION_MARKER: &str = "HERDR_INTEGRATION_VERSION=";
 

@@ -13,7 +13,7 @@ trap 'rm -f "$hook_input_file"' EXIT HUP INT TERM
 cat >"$hook_input_file" 2>/dev/null || true
 
 case "$action" in
-  session) ;;
+  session|working|blocked|idle) ;;
   *) exit 0 ;;
 esac
 
@@ -72,7 +72,6 @@ if not state:
 # For SessionStart, report session identity
 if hook_event_name == "SessionStart":
     session_id = hook_input.get("session_id")
-    transcript_path = hook_input.get("transcript_path")
     session_start_source = hook_input.get("source")
     if not isinstance(session_start_source, str) or not session_start_source:
         session_start_source = None
