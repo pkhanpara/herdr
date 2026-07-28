@@ -16,7 +16,7 @@ upstream discussion: not opened; libghostty-vt currently exposes current mode mu
 
 upstream pr: not opened
 
-vendored base: `c5a21edfcbc2d5b46540ad91b7980aca31f5f1f3`
+vendored base: `f2a7652abab5d03f846f3150f9cc1b2dc23bb3dd`
 
 local files:
 
