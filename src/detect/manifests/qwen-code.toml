@@ -1,0 +1,68 @@
+id = "qwen-code"
+version = "2026.07.23.2"
+min_engine_version = 1
+updated_at = "2026-07-23T00:00:00Z"
+aliases = ["qwen-code", "qwen"]
+
+# Working: spinner dots + funny message + "esc to cancel"
+# e.g. ".   Painting the serifs back on... (0s · esc to cancel)"
+# e.g. "..  Communing with the machine spirit... (7s · ↑ 46 tokens · esc to cancel)"
+[[rules]]
+id = "thinking_spinner"
+state = "working"
+priority = 1000
+region = "bottom_non_empty_lines(6)"
+visible_working = true
+line_regex = ['^\s*\.+\s+.*esc to cancel\)']
+
+# Working: "Enter to steer" only appears during active processing
+[[rules]]
+id = "active_steer_bar"
+state = "working"
+priority = 990
+region = "bottom_non_empty_lines(3)"
+visible_working = true
+contains = ["Enter to steer"]
+
+# Blocked: permission confirmation prompt
+# Shows "Apply this change?" or similar with Yes/No options
+# and "Waiting for user confirmation..." with braille spinner
+[[rules]]
+id = "permission_confirmation"
+state = "blocked"
+priority = 960
+region = "bottom_non_empty_lines(10)"
+visible_blocker = true
+contains = ["Waiting for user confirmation"]
+
+# Blocked: permission prompt with yes/allow options
+[[rules]]
+id = "permission_prompt"
+state = "blocked"
+priority = 955
+region = "whole_recent"
+visible_blocker = true
+any = [
+  { contains = ["Apply this change?"] },
+  { contains = ["Run this command?"] },
+]
+all = [
+  { any = [
+    { contains = ["Yes, allow once"] },
+    { contains = ["Yes, allow always"] },
+  ] },
+]
+
+# Idle: prompt box visible (user can type)
+# Matches "> " in the prompt box between horizontal rules
+[[rules]]
+id = "prompt_box_idle"
+state = "idle"
+priority = 950
+region = "prompt_box_body"
+visible_idle = true
+line_regex = ['^\s*>']
+not = [
+  { contains = ["esc to cancel"] },
+  { contains = ["Enter to steer"] },
+]

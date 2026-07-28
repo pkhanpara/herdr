@@ -7,6 +7,8 @@ Herdr detects supported agents automatically. Official integrations can add nati
 
 Use integrations when you want native agent session restore from Claude Code/Codex/Copilot/Devin-style hooks, direct lifecycle reports from Pi/OMP/Kimi/OpenCode/Kilo/Hermes-style hooks or plugins, or both. See [Agents](/docs/agents/) for the full status authority model.
 
+Not every detected agent has an integration to install. Qwen Code, for example, is recognized automatically and its `idle`, `working`, and `blocked` state comes entirely from screen manifest detection, so there is no `herdr integration install qwen`. See [Agents](/docs/agents/) for the agents that work through detection alone.
+
 ## Install integrations
 
 Open settings inside Herdr and use the integrations tab to install recommended integrations for agents found on your `PATH`, or run commands manually:

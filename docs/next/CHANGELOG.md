@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Automatic detection for Qwen Code. Herdr classifies `idle`, `working`, and `blocked` from the pane's screen, and adds a `ui.sound.agents.qwen` sound override. Qwen Code has no lifecycle hooks, so its state comes entirely from screen detection.
+
 ### Changed
 - Relicensed Herdr from AGPL-3.0-or-later to Apache-2.0.
 
